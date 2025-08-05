@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Go For Broke</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h1, h2 { text-align: center; }
+    .hidden { display: none; }
+    #player-form, #game-area, #scoreboard { max-width: 600px; margin: 0 auto; }
+    input, button { padding: 8px; margin: 4px 0; width: 100%; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+    th { background: #f4f4f4; }
+  </style>
+</head>
+<body>
+  <h1>Go For Broke</h1>
+
+  <div id="player-form">
+    <h2>Enter Player Names (up to 6)</h2>
+    <div id="name-inputs">
+      <input placeholder="Player 1" id="p0" />
+      <input placeholder="Player 2" id="p1" />
+    </div>
+    <button id="add-player">Add Another Player</button>
+    <button id="start-game">Start Game</button>
+  </div>
+
+  <div id="game-area" class="hidden">
+    <h2 id="prompt-text"></h2>
+    <p>Round <span id="round-num">1</span> of 2</p>
+    <div id="answers-inputs"></div>
+    <button id="submit-answers">Submit Answers</button>
+  </div>
+
+  <div id="scoreboard" class="hidden">
+    <h2>Scoreboard</h2>
+    <table>
+      <thead><tr><th>Player</th><th>Score</th></tr></thead>
+      <tbody id="scores-body"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const maxPlayers = 6;
+    let players = [], scores = [], promptIndex = 0, round = 1;
+
+    const prompts = [
+      {
+        text: 'Name a country starting with M',
+        poll: { Mexico:30, Morocco:18, Malaysia:12, Madagascar:8, Myanmar:7, Mongolia:5, Malta:5, Mali:4, Montenegro:3, Mauritius:3, Monaco:2, Malawi:2, Mauritania:1, Mozambique:1 }
+      },
+      {
+        text: 'Name a common English word ending in _arm',
+        poll: { farm:35, harm:20, alarm:15, charm:10, forearm:7, disarm:5, underarm:4, firearm:3, yardarm:1 }
+      },
+      {
+        text: 'Name a national flag that contains stars',
+        poll: { 'United States':40, China:20, Australia:12, EU:8, 'New Zealand':7, Israel:6, Panama:3, Brazil:2, Turkey:1, Venezuela:1 }
+      }
+    ];
+
+    const addPlayerBtn = document.getElementById('add-player');
+    const startGameBtn = document.getElementById('start-game');
+    const nameInputsDiv = document.getElementById('name-inputs');
+    const playerForm = document.getElementById('player-form');
+    const gameArea = document.getElementById('game-area');
+    const promptText = document.getElementById('prompt-text');
+    const answersInputsDiv = document.getElementById('answers-inputs');
+    const submitAnswersBtn = document.getElementById('submit-answers');
+    const scoreboard = document.getElementById('scoreboard');
+    const scoresBody = document.getElementById('scores-body');
+    const roundNumSpan = document.getElementById('round-num');
+
+    addPlayerBtn.onclick = () => {
+      const current = nameInputsDiv.querySelectorAll('input').length;
+      if (current < maxPlayers) {
+        const input = document.createElement('input');
+        input.placeholder = `Player ${current+1}`;
+        input.id = `p${current}`;
+        nameInputsDiv.appendChild(input);
+      }
+    };
+
+    startGameBtn.onclick = () => {
+      const inputs = nameInputsDiv.querySelectorAll('input');
+      players = Array.from(inputs).map(i => i.value.trim()).filter(v=>v);
+      if (players.length < 3) return alert('Need at least 3 players');
+      scores = Array(players.length).fill(0);
+      playerForm.classList.add('hidden');
+      scoreboard.classList.remove('hidden');
+      gameArea.classList.remove('hidden');
+      renderScoreboard();
+      loadPrompt();
+    };
+
+    function renderScoreboard() {
+      scoresBody.innerHTML = '';
+      players.forEach((p,i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${p}</td><td>${scores[i]}</td>`;
+        scoresBody.appendChild(tr);
+      });
+    }
+
+    function loadPrompt() {
+      const p = prompts[promptIndex % prompts.length];
+      promptText.innerText = p.text;
+      roundNumSpan.innerText = round;
+      answersInputsDiv.innerHTML = '';
+      players.forEach((_,i) => {
+        const inp = document.createElement('input');
+        inp.placeholder = players[i];
+        inp.id = `ans${i}`;
+        answersInputsDiv.appendChild(inp);
+      });
+    }
+
+    submitAnswersBtn.onclick = () => {
+      const p = prompts[promptIndex % prompts.length];
+      players.forEach((_,i) => {
+        const ans = document.getElementById(`ans${i}`).value.trim();
+        let pts;
+        if (!ans || !p.poll.hasOwnProperty(ans)) pts = 100;
+        else pts = p.poll[ans] || 0;
+        scores[i] += pts;
+      });
+      renderScoreboard();
+      if (round === 1) {
+        round = 2;
+      } else {
+        round = 1;
+        promptIndex++;
+      }
+      loadPrompt();
+    };
+  </script>
+</body>
+</html>
